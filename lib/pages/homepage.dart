@@ -12,7 +12,7 @@ class HomePage extends StatelessWidget {
 
   final NavController controller = Get.put(NavController());
 
-  final List<Widget> _pages = const [
+  final List<Widget> _pages = [
     Dashboard(),
     Tasks(),
     Events(),

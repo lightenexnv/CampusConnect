@@ -1,3 +1,4 @@
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 
 class Dashboard extends StatefulWidget {
@@ -8,8 +9,11 @@ class Dashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<Dashboard> {
+
+  final DatabaseReference eventsRef = FirebaseDatabase.instance.ref("events");
   @override
   Widget build(BuildContext context) {
+
     final List<Map<String, String>> tasks = [
       {
         "title": "Complete Data Structures Assignment",
@@ -72,12 +76,27 @@ class _DashboardState extends State<Dashboard> {
                       Row(
                         children: [
                           Expanded(
-                            child: overviewCard(
-                                context,
-                                Icons.calendar_month,
-                                Colors.orange,
-                                "3",
-                                "Upcoming Events"),
+                            child: StreamBuilder(stream: eventsRef.onValue,
+                                builder: (context,AsyncSnapshot<DatabaseEvent> snapshot){
+                              int eventcount = 0;
+                              if(snapshot.connectionState== ConnectionState.waiting){
+                                return overviewCard(
+                                    context,
+                                    Icons.calendar_month,
+                                    Colors.orange,
+                                    "0",
+                                    "Upcoming Events");
+                              }
+                              if(snapshot.hasData && snapshot.data!.snapshot.value!= null){
+                                eventcount = snapshot.data!.snapshot.children.length;
+                              }
+                              return overviewCard(
+                                  context,
+                                  Icons.calendar_month,
+                                  Colors.orange,
+                                  eventcount.toString(),
+                                  "Upcoming Events");
+                                })
                           ),
                           const SizedBox(width: 10),
                           Expanded(
