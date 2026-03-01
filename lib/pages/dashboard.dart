@@ -1,37 +1,26 @@
+import 'package:campusconnect/pages/tasks.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
+
+import '../controllers/navcontroller.dart';
 
 class Dashboard extends StatefulWidget {
-  const Dashboard({super.key});
-
+  Dashboard({super.key});
+  final NavController controller = Get.put(NavController());
   @override
   State<Dashboard> createState() => _DashboardState();
 }
 
 class _DashboardState extends State<Dashboard> {
 
+
   final DatabaseReference eventsRef = FirebaseDatabase.instance.ref("events");
+  final DatabaseReference tasksRef =
+  FirebaseDatabase.instance.ref("tasks");
   @override
   Widget build(BuildContext context) {
-
-    final List<Map<String, String>> tasks = [
-      {
-        "title": "Complete Data Structures Assignment",
-        "date": "Mar 2"
-      },
-      {
-        "title": "Prepare ML Presentation",
-        "date": "Mar 5"
-      },
-      {
-        "title": "Submit Flutter Project",
-        "date": "Mar 7"
-      },
-      {
-        "title": "Submit Flutter Project",
-        "date": "Mar 7"
-      },
-    ];
 
     final height = MediaQuery.of(context).size.height;
 
@@ -58,8 +47,19 @@ class _DashboardState extends State<Dashboard> {
                       Row(
                         children: [
                           Expanded(
-                            child: overviewCard(context, Icons.check,
-                                Colors.blue, "4", "Total Tasks"),
+                            child: StreamBuilder(stream: tasksRef.onValue,
+                                  builder: (context,AsyncSnapshot<DatabaseEvent> snapshot){
+                                    int taskcount = 0;
+                                    if(snapshot.connectionState== ConnectionState.waiting){
+                                      return overviewCard(context, Icons.check,
+                                          Colors.blue, "4", "Total Tasks");
+                                    }
+                                    if(snapshot.hasData && snapshot.data!.snapshot.value!= null){
+                                      taskcount = snapshot.data!.snapshot.children.length;
+                                    }
+                                    return overviewCard(context, Icons.check,
+                                        Colors.blue, taskcount.toString(), "Total Tasks");
+                                  })
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -123,29 +123,68 @@ class _DashboardState extends State<Dashboard> {
                             fontWeight: FontWeight.bold,
                             fsize: 0.025),
                       ),
-                      const Icon(Icons.arrow_forward_ios),
+                      IconButton(onPressed: (){
+                        Get.find<NavController>().changeIndex(1);
+                      }, icon: Icon(Icons.arrow_forward_ios)),
                     ],
                   ),
 
                   const SizedBox(height: 12),
+                  StreamBuilder<DatabaseEvent>(
+                    stream: tasksRef.onValue,
+                    builder: (context, snapshot) {
 
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: tasks.length,
-                    itemBuilder: (context, index) {
-                      return Card(
-                        color: Colors.white,
-                        child: ListTile(
-                          leading: const Icon(Icons.circle,
-                              color: Colors.blue, size: 12),
-                          title: Text(tasks[index]["title"]!),
-                          subtitle:
-                          Text("Due ${tasks[index]["date"]!}"),
-                        ),
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      if (!snapshot.hasData ||
+                          snapshot.data!.snapshot.value == null) {
+                        return const Center(child: Text("No Tasks"));
+                      }
+
+                      final children =
+                      snapshot.data!.snapshot.children.toList();
+
+                      return ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: children.length,
+                        itemBuilder: (context, index) {
+
+                          final task = children[index];
+                          final taskKey = task.key!;
+
+                          final title =
+                              task.child("title").value?.toString() ?? "";
+                          final deadline =
+                              task.child("deadline").value?.toString() ?? "";
+                          final description =
+                              task.child("description").value?.toString() ?? "";
+
+                          return Card(
+                            color: Color(0xFFF5F6F8),
+                            child: ListTile(
+                              title: Text(title),
+
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(description),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "Due $deadline",
+                                    style: const TextStyle(color: Colors.grey),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       );
                     },
-                  ),
+                  )
+
                 ],
               ),
             ),

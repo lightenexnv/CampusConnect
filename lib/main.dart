@@ -33,7 +33,7 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       getPages: [
         GetPage(name: '/', page: () => HomePage()),
-        GetPage(name: '/dashboard', page: () => const Dashboard()),
+        GetPage(name: '/dashboard', page: () => Dashboard()),
         GetPage(name: '/tasks', page: () => const Tasks()),
         GetPage(name: '/events', page: () => Events()),
         GetPage(name: '/profile', page: () => const Profile()),

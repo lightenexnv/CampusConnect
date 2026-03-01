@@ -177,10 +177,38 @@ class _EventsState extends State<Events> {
                 children: [
                   textWidget(context: context, text: "Events", fsize: 0.05),
                   SizedBox(height: height * 0.005),
-                  textWidget(
+
+                StreamBuilder<DatabaseEvent>(
+                  stream: eventsRef.onValue,
+                  builder: (context, snapshot) {
+
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return textWidget(
+                        context: context,
+                        text: "0 Events on campus",
+                        fcolor: Colors.grey,
+                      );
+                    }
+
+                    if (!snapshot.hasData ||
+                        snapshot.data!.snapshot.value == null) {
+                      return textWidget(
+                        context: context,
+                        text: "0 Events on campus",
+                        fcolor: Colors.grey,
+                      );
+                    }
+
+                    int eventCount =
+                        snapshot.data!.snapshot.children.length;
+
+                    return textWidget(
                       context: context,
-                      text: "3 Events on campus",
-                      fcolor: Colors.grey),
+                      text: "$eventCount Events on campus",
+                      fcolor: Colors.grey,
+                    );
+                  },
+                ),
 
                   SizedBox(height: height * 0.02),
 
