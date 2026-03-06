@@ -1,5 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 class Events extends StatefulWidget {
   const Events({super.key});
@@ -11,6 +13,7 @@ class Events extends StatefulWidget {
 class _EventsState extends State<Events> {
 
   final DatabaseReference eventsRef = FirebaseDatabase.instance.ref("events");
+  final uid = FirebaseAuth.instance.currentUser!.uid;
 
   @override
 
@@ -125,6 +128,22 @@ class _EventsState extends State<Events> {
                             ),
                           ),
                           onPressed: () async {
+
+                            if (titleController.text.trim().isEmpty ||
+                                descController.text.trim().isEmpty ||
+                                deadlineController.text.trim().isEmpty) {
+
+                              Get.snackbar(
+                                "Error",
+                                "All fields are required",
+                                snackPosition: SnackPosition.BOTTOM,
+                                backgroundColor: Colors.red,
+                                colorText: Colors.white,
+                              );
+
+                              return;
+                            }
+
                             await eventsRef.push().set({
                               "title": titleController.text.trim(),
                               "description": descController.text.trim(),
@@ -155,6 +174,7 @@ class _EventsState extends State<Events> {
     final height = MediaQuery.of(context).size.height;
 
     return Scaffold(
+      backgroundColor: Colors.white,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 80),
@@ -264,24 +284,45 @@ class _EventsState extends State<Events> {
                                               ],
                                             ),
                                           ),
-                                          ElevatedButton(
-                                            onPressed: () {
-                                            },
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.blue,
-                                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(30),
-                                              ),
-                                              elevation: 0,
-                                            ),
-                                            child: Text("Join",
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          )
+                                          StreamBuilder<DatabaseEvent>(stream: FirebaseDatabase.instance.ref("users/$uid/joinedEvents/${event.key}").onValue,
+                                            builder: (BuildContext context, AsyncSnapshot<dynamic> snapshot) {
+                                              bool isJoined = snapshot.hasData &&
+                                                  snapshot.data!.snapshot.value != null;
+                                              return ElevatedButton(
+                                                onPressed: isJoined ? null : () async {
+                                                  final eventId = event.key;
+
+                                                  DatabaseReference joinRef = FirebaseDatabase.instance.ref("users/$uid/joinedEvents/$eventId");
+                                                  await joinRef.set({
+                                                    "title": title,
+                                                    "description": description,
+                                                    "deadline": deadline,
+                                                    "joinedAt": DateTime.now().toString(),
+                                                  });
+                                                  Get.snackbar(
+                                                    "Success",
+                                                    "You joined the event",
+                                                    snackPosition: SnackPosition.BOTTOM,
+                                                    backgroundColor: Colors.green,
+                                                    colorText: Colors.white,
+                                                  );
+                                                },
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: isJoined?Colors.grey:Colors.blue,
+                                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius: BorderRadius.circular(30),
+                                                  ),
+                                                  elevation: 0,
+                                                ),
+                                                child: Text(isJoined? "Joined": "Join",
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              );
+                                            })
                                         ],
                                       )
                                     ],

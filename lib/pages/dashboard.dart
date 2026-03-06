@@ -1,4 +1,5 @@
 import 'package:campusconnect/pages/tasks.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -8,6 +9,7 @@ import '../controllers/navcontroller.dart';
 
 class Dashboard extends StatefulWidget {
   Dashboard({super.key});
+
   final NavController controller = Get.put(NavController());
   @override
   State<Dashboard> createState() => _DashboardState();
@@ -16,15 +18,19 @@ class Dashboard extends StatefulWidget {
 class _DashboardState extends State<Dashboard> {
 
 
+  final User? user = FirebaseAuth.instance.currentUser;
   final DatabaseReference eventsRef = FirebaseDatabase.instance.ref("events");
-  final DatabaseReference tasksRef =
-  FirebaseDatabase.instance.ref("tasks");
+  late final DatabaseReference tasksRef =
+  FirebaseDatabase.instance.ref("tasks/${user!.uid}");
+  late final DatabaseReference ref =
+  FirebaseDatabase.instance.ref("users/${user!.uid}");
   @override
   Widget build(BuildContext context) {
 
     final height = MediaQuery.of(context).size.height;
 
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(8),
@@ -34,7 +40,17 @@ class _DashboardState extends State<Dashboard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  textWidget(context: context, text: "Hi User,", fsize: 0.05),
+                  StreamBuilder(stream: ref.onValue, builder:
+                  (context, AsyncSnapshot<DatabaseEvent> snapshot){
+                    if(!snapshot.hasData || snapshot.data!.snapshot.value == null){
+                      return CircularProgressIndicator();
+                    }
+
+                    final data = Map<String,dynamic>.from(snapshot.data!.snapshot.value as Map);
+                    String username = (data["username"] ?? "User,").toString().split(" ").first;
+
+                    return textWidget(context: context, text: "Hi $username,", fsize: 0.05);
+                  }),
                   SizedBox(height: height * 0.005),
                   textWidget(
                       context: context,
@@ -52,7 +68,7 @@ class _DashboardState extends State<Dashboard> {
                                     int taskcount = 0;
                                     if(snapshot.connectionState== ConnectionState.waiting){
                                       return overviewCard(context, Icons.check,
-                                          Colors.blue, "4", "Total Tasks");
+                                          Colors.blue, "0", "Total Tasks");
                                     }
                                     if(snapshot.hasData && snapshot.data!.snapshot.value!= null){
                                       taskcount = snapshot.data!.snapshot.children.length;

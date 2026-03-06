@@ -1,5 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
 
 class Tasks extends StatefulWidget {
   const Tasks({super.key});
@@ -9,8 +12,10 @@ class Tasks extends StatefulWidget {
 }
 
 class _TasksState extends State<Tasks> {
-  final DatabaseReference tasksRef =
-  FirebaseDatabase.instance.ref("tasks");
+  final User? user = FirebaseAuth.instance.currentUser;
+
+  late final DatabaseReference tasksRef =
+  FirebaseDatabase.instance.ref("tasks/${user!.uid}");
 
   void _showAddTaskSheet(BuildContext context,
       {String? taskKey,
@@ -130,23 +135,39 @@ class _TasksState extends State<Tasks> {
                             ),
                           ),
                           onPressed: () async {
-                            if(taskKey==null){
-                              await tasksRef.push().set({
-                                "title": titleController.text.trim(),
-                                "description": descController.text.trim(),
-                                "deadline": deadlineController.text.trim(),
-                                "createdAt": DateTime.now().toString(),
-                              });
+                            if (titleController.text.trim().isEmpty ||
+                                descController.text.trim().isEmpty ||
+                                deadlineController.text.trim().isEmpty) {
+
+                              Get.snackbar(
+                                "Error",
+                                "All fields are required",
+                                snackPosition: SnackPosition.BOTTOM,
+                                backgroundColor: Colors.red,
+                                colorText: Colors.white,
+                              );
+
+                              return;
                             }else{
-                              await tasksRef.child(taskKey).update({
-                                "title": titleController.text.trim(),
-                                "description": descController.text.trim(),
-                                "deadline": deadlineController.text.trim(),
-                                "createdAt": DateTime.now().toString(),
-                              });
+                              if(taskKey==null){
+                                await tasksRef.push().set({
+                                  "title": titleController.text.trim(),
+                                  "description": descController.text.trim(),
+                                  "deadline": deadlineController.text.trim(),
+                                  "createdAt": DateTime.now().toString(),
+                                });
+                              }else{
+                                await tasksRef.child(taskKey).update({
+                                  "title": titleController.text.trim(),
+                                  "description": descController.text.trim(),
+                                  "deadline": deadlineController.text.trim(),
+                                  "createdAt": DateTime.now().toString(),
+                                });
+                              }
+
+                              Navigator.pop(context);
                             }
 
-                            Navigator.pop(context);
                           },
                           child: textWidget(
                               context: context,
@@ -164,8 +185,10 @@ class _TasksState extends State<Tasks> {
   }
   @override
   Widget build(BuildContext context) {
+
     final height = MediaQuery.of(context).size.height;
     return Scaffold(
+        backgroundColor: Colors.white,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 80),

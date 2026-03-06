@@ -1,3 +1,4 @@
+import 'package:campusconnect/pages/authpage.dart';
 import 'package:campusconnect/pages/dashboard.dart';
 import 'package:campusconnect/pages/events.dart';
 import 'package:campusconnect/pages/homepage.dart';
@@ -30,8 +31,9 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.white),
       ),
-      initialRoute: '/',
+      initialRoute: '/auth',
       getPages: [
+        GetPage(name: '/auth', page: () => const AuthPage()),
         GetPage(name: '/', page: () => HomePage()),
         GetPage(name: '/dashboard', page: () => Dashboard()),
         GetPage(name: '/tasks', page: () => const Tasks()),
