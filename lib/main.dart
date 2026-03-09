@@ -4,6 +4,7 @@ import 'package:campusconnect/pages/events.dart';
 import 'package:campusconnect/pages/homepage.dart';
 import 'package:campusconnect/pages/profile.dart';
 import 'package:campusconnect/pages/tasks.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -26,12 +27,14 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+
+    final user = FirebaseAuth.instance.currentUser;
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.white),
       ),
-      initialRoute: '/auth',
+        initialRoute: user == null ? '/auth' : '/',
       getPages: [
         GetPage(name: '/auth', page: () => const AuthPage()),
         GetPage(name: '/', page: () => HomePage()),

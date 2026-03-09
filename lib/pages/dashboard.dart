@@ -79,12 +79,26 @@ class _DashboardState extends State<Dashboard> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: overviewCard(
+                            child: StreamBuilder(stream: tasksRef.onValue,
+                                builder: (context, AsyncSnapshot<DatabaseEvent> snapshot){
+                              int completed = 0;
+                              if(snapshot.hasData && snapshot.data!.snapshot.value != null){
+                                for (var task in snapshot.data!.snapshot.children){
+                                  final status = task.child("status").value??"pending";
+                                  if(status=="completed"){
+                                    completed++;
+                                  }
+                                }
+                              }
+                              return overviewCard(
                                 context,
                                 Icons.check_circle_outline,
                                 Colors.green,
-                                "1",
-                                "Completed"),
+                                completed.toString(),
+                                "Completed",
+                              );
+
+                                })
                           ),
                         ],
                       ),
@@ -116,13 +130,27 @@ class _DashboardState extends State<Dashboard> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: overviewCard(
-                                context,
-                                Icons.auto_graph_rounded,
-                                Colors.blueAccent,
-                                "3",
-                                "Pending"),
-                          ),
+                            child: StreamBuilder(stream: tasksRef.onValue,
+                                builder: (context,AsyncSnapshot<DatabaseEvent> snapshot){
+                                  int pending = 0;
+                                  if(snapshot.hasData && snapshot.data!.snapshot.value != null){
+                                    for(var task in snapshot.data!.snapshot.children){
+                                      final status = task.child("status").value??"pending";
+                                      if(status=="pending"){
+                                        pending++;
+                                      }
+                                    }
+                                  }
+
+                                  return overviewCard(
+                                      context,
+                                      Icons.auto_graph_rounded,
+                                      Colors.blueAccent,
+                                      pending.toString(),
+                                      "Pending");
+                                }
+                                )
+                        )
                         ],
                       ),
                     ],
@@ -146,60 +174,44 @@ class _DashboardState extends State<Dashboard> {
                   ),
 
                   const SizedBox(height: 12),
-                  StreamBuilder<DatabaseEvent>(
-                    stream: tasksRef.onValue,
-                    builder: (context, snapshot) {
+              StreamBuilder<DatabaseEvent>(
+                stream: tasksRef.onValue,
+                builder: (context, snapshot) {
 
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
+                  if (!snapshot.hasData || snapshot.data!.snapshot.value == null) {
+                    return const Center(child: Text("No Tasks"));
+                  }
 
-                      if (!snapshot.hasData ||
-                          snapshot.data!.snapshot.value == null) {
-                        return const Center(child: Text("No Tasks"));
-                      }
+                  final children = snapshot.data!.snapshot.children
+                      .where((task) {
+                    final status = task.child("status").value?.toString() ?? "pending";
+                    return status == "pending";
+                  })
+                      .toList();
 
-                      final children =
-                      snapshot.data!.snapshot.children.toList();
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: children.length,
+                    itemBuilder: (context, index) {
 
-                      return ListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: children.length,
-                        itemBuilder: (context, index) {
+                      final task = children[index];
 
-                          final task = children[index];
-                          final taskKey = task.key!;
+                      final title = task.child("title").value?.toString() ?? "";
+                      final description = task.child("description").value?.toString() ?? "";
+                      final deadline = task.child("deadline").value?.toString() ?? "";
 
-                          final title =
-                              task.child("title").value?.toString() ?? "";
-                          final deadline =
-                              task.child("deadline").value?.toString() ?? "";
-                          final description =
-                              task.child("description").value?.toString() ?? "";
-
-                          return Card(
-                            color: Color(0xFFF5F6F8),
-                            child: ListTile(
-                              title: Text(title),
-
-                              subtitle: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(description),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    "Due $deadline",
-                                    style: const TextStyle(color: Colors.grey),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+                      return Card(
+                        child: ListTile(
+                          title: Text(title),
+                          subtitle: Text(description),
+                          trailing: Text("Due $deadline"),
+                        ),
                       );
                     },
-                  )
+                  );
+                },
+              )
 
                 ],
               ),

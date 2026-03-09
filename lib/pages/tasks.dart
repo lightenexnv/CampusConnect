@@ -155,6 +155,7 @@ class _TasksState extends State<Tasks> {
                                   "description": descController.text.trim(),
                                   "deadline": deadlineController.text.trim(),
                                   "createdAt": DateTime.now().toString(),
+                                  "status": "pending",
                                 });
                               }else{
                                 await tasksRef.child(taskKey).update({
@@ -253,6 +254,18 @@ class _TasksState extends State<Tasks> {
                       }
                       final children = snapshot.data!.snapshot.children.toList();
 
+                      children.sort((a,b){
+                        final statusA = a.child("status").value.toString() ?? "pending";
+                        final statusB = b.child("status").value.toString()??"pending";
+                        if(statusA == statusB){
+                          return 0;
+                        }
+                        if(statusA == "pending"){
+                          return -1;
+                        }
+                        return 1;
+                      });
+
                       return ListView.builder(
                           shrinkWrap: true,
                           physics: NeverScrollableScrollPhysics(),
@@ -265,6 +278,8 @@ class _TasksState extends State<Tasks> {
                             final title = event.child('title').value;
                             final description = event.child('description').value;
                             final deadline = event.child('deadline').value;
+                            final status = task.child("status").value?? "pending";
+                            bool isCompleted = status == "completed";
                             return Dismissible(key: Key(taskKey),
                               direction: DismissDirection.endToStart,
                               background: Container(
@@ -294,19 +309,40 @@ class _TasksState extends State<Tasks> {
                                               children: [
                                                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                   children: [
-                                                    textWidget(context: context, text: title.toString(), fsize: 0.02),
+                                                    Text(
+                                                      title.toString(),
+                                                      style: TextStyle(
+                                                        fontSize:
+                                                        height * 0.02,
+                                                        fontWeight:
+                                                        FontWeight.bold,
+                                                        decoration: isCompleted
+                                                            ? TextDecoration
+                                                            .lineThrough
+                                                            : null,
+                                                      ),),
                                                     ElevatedButton(
-                                                      onPressed: () {
+                                                      onPressed: isCompleted
+                                                          ? () async {
+                                                        await tasksRef.child(taskKey).update(
+                                                            {
+                                                              "status":"pending"
+                                                            });
+                                                      }
+                                                          : () async {
+                                                        await tasksRef.child(taskKey).update({
+                                                          "status": "completed"
+                                                        });
                                                       },
                                                       style: ElevatedButton.styleFrom(
-                                                        backgroundColor: Colors.blue,
+                                                        backgroundColor: isCompleted?Colors.grey:Colors.blue,
                                                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                                                         shape: RoundedRectangleBorder(
                                                           borderRadius: BorderRadius.circular(30),
                                                         ),
                                                         elevation: 0,
                                                       ),
-                                                      child: Text("Completed",
+                                                      child: Text(isCompleted?"Completed":"Mark Done",
                                                         style: TextStyle(
                                                           color: Colors.white,
                                                           fontWeight: FontWeight.w600,
